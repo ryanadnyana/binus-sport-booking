@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.*
+
+# Next.js
+.next/
+/out/
+/build
+
+# Vercel
+.vercel/
+
+# Environment variables (never commit secrets)
+.env
+.env*.local
+.env.development
+.env.production
+.env.test
+
+# Debug & logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Blender autosave / backup files
+*.blend1
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db

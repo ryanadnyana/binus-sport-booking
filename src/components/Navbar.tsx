@@ -1,0 +1,237 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { CalendarDays, Home, MapPin, ShieldCheck, User } from "lucide-react";
+import { BinusSportLogo } from "@/components/BinusSportLogo";
+import type { SessionUser } from "@/lib/auth";
+
+interface NavbarProps {
+  session: SessionUser | null;
+  centerSlot?: React.ReactNode;
+  hideMobileBookCta?: boolean;
+}
+
+export function Navbar({
+  session,
+  centerSlot,
+  hideMobileBookCta = false,
+}: NavbarProps) {
+  const pathname = usePathname();
+
+  const isHome = pathname === "/home";
+  const isBooking = pathname.startsWith("/booking");
+  const isHistory = pathname.startsWith("/history");
+  const isProfile = pathname.startsWith("/profile");
+  const isAdmin = pathname.startsWith("/admin");
+  const isAdminRole = session?.role === "ADMIN";
+
+  return (
+    <>
+      {/* Desktop & Tablet Floating Top Navbar (No Date/Time Dropdowns) */}
+      <header className="sticky top-0 z-30 w-full bg-[#F8FAFC]/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
+          {/* Left: BINUS SPORT Vector Logo */}
+          <Link
+            href="/home"
+            prefetch={true}
+            className="inline-flex h-12 shrink-0 items-center rounded-full border border-[#E2E8F0] bg-white px-5 shadow-[0_6px_20px_rgba(15,23,42,0.06)] transition-shadow hover:shadow-[0_8px_24px_rgba(15,23,42,0.09)]"
+          >
+            <BinusSportLogo height={22} />
+          </Link>
+
+          {/* Optional Center Step Pill (e.g. Booking 2-Step Indicator) */}
+          {centerSlot ? (
+            <div className="hidden lg:flex">{centerSlot}</div>
+          ) : null}
+
+          {/* Right: Standardized Primary Navigation Pill */}
+          <nav
+            aria-label="Primary Navigation"
+            className="hidden h-12 items-center gap-2 rounded-full border border-[#E2E8F0] bg-white px-3 shadow-[0_6px_20px_rgba(15,23,42,0.06)] md:inline-flex"
+          >
+            <Link
+              href="/home"
+              prefetch={true}
+              className={`rounded-full px-3.5 py-1.5 text-sm transition-colors ${
+                isHome
+                  ? "bg-[#F1F5F9] font-bold text-[#0F172A]"
+                  : "font-medium text-[#64748B] hover:text-[#0F172A]"
+              }`}
+            >
+              Home
+            </Link>
+            <Link
+              href="/booking"
+              prefetch={true}
+              className={`rounded-full px-3.5 py-1.5 text-sm transition-colors ${
+                isBooking
+                  ? "bg-[#F1F5F9] font-bold text-[#0F172A]"
+                  : "font-medium text-[#64748B] hover:text-[#0F172A]"
+              }`}
+            >
+              Book Court
+            </Link>
+            <Link
+              href="/history"
+              prefetch={true}
+              className={`rounded-full px-3.5 py-1.5 text-sm transition-colors ${
+                isHistory
+                  ? "bg-[#F1F5F9] font-bold text-[#0F172A]"
+                  : "font-medium text-[#64748B] hover:text-[#0F172A]"
+              }`}
+            >
+              My Bookings
+            </Link>
+
+            {session ? (
+              <>
+                {isAdminRole && (
+                  <Link
+                    href="/admin"
+                    prefetch={true}
+                    className={`rounded-full px-3.5 py-1.5 text-sm transition-colors ${
+                      isAdmin
+                        ? "bg-[#F1F5F9] font-bold text-[#0F172A]"
+                        : "font-medium text-[#64748B] hover:text-[#0F172A]"
+                    }`}
+                  >
+                    Admin
+                  </Link>
+                )}
+                <Link
+                  href="/profile"
+                  prefetch={true}
+                  className={`rounded-full px-3.5 py-1.5 text-sm transition-colors ${
+                    isProfile
+                      ? "bg-[#F1F5F9] font-bold text-[#0F172A]"
+                      : "font-medium text-[#64748B] hover:text-[#0F172A]"
+                  }`}
+                >
+                  Profile
+                </Link>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                prefetch={true}
+                className="rounded-full border border-[#0091D7]/35 bg-[#F0F9FF] px-4 py-1.5 text-sm font-semibold text-[#0091D7] transition-colors hover:bg-[#0091D7] hover:text-white"
+              >
+                Sign In
+              </Link>
+            )}
+          </nav>
+
+          {/* Mobile Top-Right Quick CTA */}
+          <div className="flex items-center gap-2 md:hidden">
+            {!session ? (
+              <Link
+                href="/login"
+                className="inline-flex h-10 items-center rounded-full border border-[#0091D7]/35 bg-[#F0F9FF] px-4 text-xs font-semibold text-[#0091D7]"
+              >
+                Sign In
+              </Link>
+            ) : !hideMobileBookCta ? (
+              <Link
+                href="/booking"
+                className="inline-flex h-10 items-center rounded-full bg-[#0091D7] px-4 text-xs font-semibold text-white shadow-sm"
+              >
+                + Book Court
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Bottom Navigation Bar (M02 - M04) */}
+      <nav
+        aria-label="Mobile Bottom Navigation"
+        className={`fixed inset-x-0 bottom-0 z-40 grid ${
+          isAdminRole ? "grid-cols-5" : "grid-cols-4"
+        } border-t border-[#E2E8F0] bg-white/95 px-2 pb-2 pt-1.5 backdrop-blur-md md:hidden`}
+      >
+        <Link
+          href="/home"
+          className={`flex flex-col items-center gap-1 py-1 text-[11px] ${
+            isHome ? "font-semibold text-[#0091D7]" : "text-[#64748B]"
+          }`}
+        >
+          <span
+            className={`h-0.5 w-6 rounded-full ${
+              isHome ? "bg-[#0091D7]" : "bg-transparent"
+            }`}
+          />
+          <Home className="h-4 w-4" />
+          <span>Home</span>
+        </Link>
+
+        <Link
+          href="/booking"
+          className={`flex flex-col items-center gap-1 py-1 text-[11px] ${
+            isBooking ? "font-semibold text-[#0091D7]" : "text-[#64748B]"
+          }`}
+        >
+          <span
+            className={`h-0.5 w-6 rounded-full ${
+              isBooking ? "bg-[#0091D7]" : "bg-transparent"
+            }`}
+          />
+          <MapPin className="h-4 w-4" />
+          <span>Book Court</span>
+        </Link>
+
+        <Link
+          href="/history"
+          className={`flex flex-col items-center gap-1 py-1 text-[11px] ${
+            isHistory ? "font-semibold text-[#0091D7]" : "text-[#64748B]"
+          }`}
+        >
+          <span
+            className={`h-0.5 w-6 rounded-full ${
+              isHistory ? "bg-[#0091D7]" : "bg-transparent"
+            }`}
+          />
+          <CalendarDays className="h-4 w-4" />
+          <span>My Bookings</span>
+        </Link>
+
+        {isAdminRole && (
+          <Link
+            href="/admin"
+            className={`flex flex-col items-center gap-1 py-1 text-[11px] ${
+              isAdmin ? "font-semibold text-[#0091D7]" : "text-[#64748B]"
+            }`}
+          >
+            <span
+              className={`h-0.5 w-6 rounded-full ${
+                isAdmin ? "bg-[#0091D7]" : "bg-transparent"
+              }`}
+            />
+            <ShieldCheck className="h-4 w-4" />
+            <span>Admin</span>
+          </Link>
+        )}
+
+        <Link
+          href={session ? "/profile" : "/login"}
+          className={`flex flex-col items-center gap-1 py-1 text-[11px] ${
+            isProfile
+              ? "font-semibold text-[#0091D7]"
+              : !session
+                ? "font-semibold text-[#0091D7]"
+                : "text-[#64748B]"
+          }`}
+        >
+          <span
+            className={`h-0.5 w-6 rounded-full ${
+              isProfile ? "bg-[#0091D7]" : "bg-transparent"
+            }`}
+          />
+          <User className="h-4 w-4" />
+          <span>{session ? "Profile" : "Sign In"}</span>
+        </Link>
+      </nav>
+    </>
+  );
+}
