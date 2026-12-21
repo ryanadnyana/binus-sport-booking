@@ -6,12 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarDays,
   Home,
-  LogIn,
   LogOut,
   MapPin,
   ShieldCheck,
   User,
-  UserPlus,
 } from "lucide-react";
 import { BinusSportLogo } from "@/components/BinusSportLogo";
 import type { SessionUser } from "@/lib/auth";
@@ -202,7 +200,7 @@ export function Navbar({
                   Register
                 </Link>
               </>
-            ) : !isAdminRole && !hideMobileBookCta ? (
+            ) : !isAdminRole && !isBooking && !hideMobileBookCta ? (
               <Link
                 href="/booking"
                 className="inline-flex h-10 items-center rounded-full bg-[#0091D7] px-4 text-xs font-semibold text-white shadow-sm"
@@ -326,45 +324,7 @@ export function Navbar({
             <span>Profile</span>
           </Link>
         </nav>
-      ) : (
-        <nav
-          aria-label="Mobile Guest Navigation"
-          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-[#E2E8F0] bg-white/95 px-2 pb-2 pt-1.5 backdrop-blur-md md:hidden"
-        >
-          <Link
-            href="/home"
-            className={`flex flex-col items-center gap-1 py-1 text-[11px] ${
-              isHome ? "font-semibold text-[#0091D7]" : "text-[#64748B]"
-            }`}
-          >
-            <span
-              className={`h-0.5 w-6 rounded-full ${
-                isHome ? "bg-[#0091D7]" : "bg-transparent"
-              }`}
-            />
-            <Home className="h-4 w-4" />
-            <span>Home</span>
-          </Link>
-
-          <Link
-            href="/login"
-            className="flex flex-col items-center gap-1 py-1 text-[11px] font-semibold text-[#0091D7]"
-          >
-            <span className="h-0.5 w-6 rounded-full bg-transparent" />
-            <LogIn className="h-4 w-4" />
-            <span>Sign In</span>
-          </Link>
-
-          <Link
-            href="/register"
-            className="flex flex-col items-center gap-1 py-1 text-[11px] text-[#64748B]"
-          >
-            <span className="h-0.5 w-6 rounded-full bg-transparent" />
-            <UserPlus className="h-4 w-4" />
-            <span>Register</span>
-          </Link>
-        </nav>
-      )}
+      ) : null}
     </>
   );
 }

@@ -1,14 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   Activity,
   CalendarClock,
   Check,
   CheckCircle2,
   Loader2,
-  LogOut,
   Plus,
   Search,
   ShieldCheck,
@@ -82,22 +80,9 @@ export function AdminDashboardClient({
   initialCourts,
   initialBookings,
 }: AdminDashboardClientProps) {
-  const router = useRouter();
   const [kpis, setKpis] = useState<AdminKpis>(initialKpis);
   const [courts, setCourts] = useState<AdminCourtRow[]>(initialCourts);
   const [bookings, setBookings] = useState<AdminBookingRow[]>(initialBookings);
-  const [signingOut, setSigningOut] = useState(false);
-
-  async function handleSignOut() {
-    setSigningOut(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/login");
-      router.refresh();
-    } finally {
-      setSigningOut(false);
-    }
-  }
 
   // Filters
   const [dateFilter, setDateFilter] = useState("");
@@ -243,33 +228,17 @@ export function AdminDashboardClient({
             </p>
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <button
-              type="button"
-              onClick={() => {
-                setBlockError(null);
-                setBlockOpen(true);
-              }}
-              className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0091D7] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#0077B3] sm:w-fit"
-            >
-              <Plus className="h-4 w-4" />
-              Block Hall Schedule
-            </button>
-
-            <button
-              type="button"
-              disabled={signingOut}
-              onClick={handleSignOut}
-              className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-red-200 bg-red-50/70 px-5 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100/80 disabled:opacity-60 sm:w-fit"
-            >
-              {signingOut ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <LogOut className="h-4 w-4" />
-              )}
-              Sign Out
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setBlockError(null);
+              setBlockOpen(true);
+            }}
+            className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0091D7] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#0077B3] sm:w-fit"
+          >
+            <Plus className="h-4 w-4" />
+            Block Hall Schedule
+          </button>
         </div>
 
         {/* 4-Card KPI Summary Strip */}

@@ -750,13 +750,6 @@ export function BookingFlowClient({ session }: BookingFlowClientProps) {
                 <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[#0F172A] shadow-xs">
                   {selectedCourt.name}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="absolute bottom-3 right-3 cursor-pointer rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-[#0F172A] shadow-xs transition-colors hover:bg-[#0091D7] hover:text-white"
-                >
-                  Change Court ↗
-                </button>
               </div>
 
               <div>

@@ -124,9 +124,11 @@ export function HistoryClient({
 
   const activeList = tab === "upcoming" ? upcoming : past;
 
+  const isUpcomingEmpty = tab === "upcoming" && upcoming.length === 0;
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-24 md:pb-16">
-      <Navbar session={session} hideMobileBookCta={upcoming.length === 0} />
+      <Navbar session={session} hideMobileBookCta={isUpcomingEmpty} />
 
       <main className="mx-auto max-w-7xl px-4 pt-3 sm:px-8">
         {/* Header Row */}
@@ -140,13 +142,15 @@ export function HistoryClient({
             </p>
           </div>
 
-          <Link
-            href="/booking"
-            className="hidden h-11 w-fit shrink-0 items-center gap-2 rounded-full bg-[#0091D7] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#0077B3] md:inline-flex"
-          >
-            <Plus className="h-4 w-4" />
-            Book a Court
-          </Link>
+          {!isUpcomingEmpty && (
+            <Link
+              href="/booking"
+              className="hidden h-11 w-fit shrink-0 items-center gap-2 rounded-full bg-[#0091D7] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#0077B3] md:inline-flex"
+            >
+              <Plus className="h-4 w-4" />
+              Book a Court
+            </Link>
+          )}
         </div>
 
         {/* Segmented Tabs */}
