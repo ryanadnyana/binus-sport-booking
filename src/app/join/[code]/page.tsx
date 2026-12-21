@@ -19,6 +19,9 @@ export default async function JoinByCodePage(props: {
   if (!session) {
     redirect(`/login?redirect=${encodeURIComponent(`/join/${normalizedCode}`)}`);
   }
+  if (session.role === "ADMIN") {
+    redirect("/admin");
+  }
 
   const booking = await prisma.booking.findFirst({
     where: {

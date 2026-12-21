@@ -83,7 +83,7 @@ export function BookingConfirmedModal({
             <span className="text-[#64748B]">Date & Time</span>
             <span className="font-semibold text-[#0F172A]">
               {formatDateReadable(booking.date)} •{" "}
-              {formatTimeRange(booking.startHour, booking.endHour)}
+              {formatTimeRange(booking.startHour, booking.endHour)} WIB
             </span>
           </div>
           <div className="flex items-center justify-between">

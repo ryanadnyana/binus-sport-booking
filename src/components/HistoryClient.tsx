@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   CalendarPlus,
@@ -65,6 +66,7 @@ export function HistoryClient({
   initialUpcoming,
   initialPast,
 }: HistoryClientProps) {
+  const router = useRouter();
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [upcoming, setUpcoming] = useState<MyBookingItem[]>(initialUpcoming);
   const [past, setPast] = useState<MyBookingItem[]>(initialPast);
@@ -89,7 +91,10 @@ export function HistoryClient({
     setActionError(null);
 
     try {
-      const res = await fetch(`/api/bookings/${confirmTarget.id}/cancel`, {
+      const endpoint = confirmTarget.isHost
+        ? `/api/bookings/${confirmTarget.id}/cancel`
+        : `/api/bookings/${confirmTarget.id}/leave`;
+      const res = await fetch(endpoint, {
         method: "POST",
       });
       const data = await res.json();
@@ -101,7 +106,7 @@ export function HistoryClient({
       }
 
       setUpcoming((prev) => prev.filter((item) => item.id !== confirmTarget.id));
-      if (data.action === "CANCELLED") {
+      if (confirmTarget.isHost && data.action === "CANCELLED") {
         setPast((prev) => [
           { ...confirmTarget, status: "CANCELLED", isUpcoming: false },
           ...prev,
@@ -110,6 +115,7 @@ export function HistoryClient({
 
       setActionLoading(false);
       setConfirmTarget(null);
+      router.refresh();
     } catch {
       setActionError("Network error. Please try again.");
       setActionLoading(false);
@@ -337,7 +343,11 @@ export function HistoryClient({
                             setActionError(null);
                             setConfirmTarget(item);
                           }}
-                          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
+                          className={
+                            item.isHost
+                              ? "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-red-200 bg-white px-4 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
+                              : "border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-full px-4 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer bg-white h-9"
+                          }
                         >
                           {item.isHost ? (
                             <>

@@ -544,7 +544,7 @@ export function AdminDashboardClient({
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[#94A3B8]">—</span>
+                          <span className="text-[#94A3B8]">-</span>
                         )}
                       </td>
                     </tr>

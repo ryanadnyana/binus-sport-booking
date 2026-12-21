@@ -13,7 +13,10 @@ export async function PATCH(
 ) {
   try {
     const session = await getServerSession();
-    if (!session || session.role !== "ADMIN") {
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (session.role !== "ADMIN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

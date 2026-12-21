@@ -24,7 +24,10 @@ const blockSchema = z.object({
 export async function POST(request: Request) {
   try {
     const session = await getServerSession();
-    if (!session || session.role !== "ADMIN") {
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (session.role !== "ADMIN") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -63,7 +66,7 @@ export async function POST(request: Request) {
 
       if (conflict) {
         throw new Error(
-          `HALL_LOCK_CONFLICT:Multipurpose Hall already has a confirmed booking (${conflict.bookingCode} — ${conflict.court.name}) during that window. Cancel it first to override.`
+          `HALL_LOCK_CONFLICT:Multipurpose Hall already has a confirmed booking (${conflict.bookingCode} • ${conflict.court.name}) during that window. Cancel it first to override.`
         );
       }
 

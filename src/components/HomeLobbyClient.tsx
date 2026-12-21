@@ -4,11 +4,13 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   CalendarPlus,
   Check,
   Copy,
   Loader2,
   Lock,
+  LogOut,
   Plus,
   Search,
   Sparkles,
@@ -52,6 +54,10 @@ export function HomeLobbyClient({
   const [games, setGames] = useState<LobbyGameItem[]>(initialGames);
   const [selectedFilter, setSelectedFilter] = useState("all");
   const [joiningId, setJoiningId] = useState<string | null>(null);
+  const [confirmActionGame, setConfirmActionGame] =
+    useState<LobbyGameItem | null>(null);
+  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [modalGame, setModalGame] = useState<LobbyGameItem | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [joinCodeQuery, setJoinCodeQuery] = useState("");
@@ -273,6 +279,54 @@ export function HomeLobbyClient({
     );
   }
 
+  async function handleConfirmLeaveOrCancel() {
+    if (!confirmActionGame || !session) return;
+    const target = confirmActionGame;
+    setActionLoadingId(target.id);
+    setActionError(null);
+
+    try {
+      const endpoint = target.isHost
+        ? `/api/bookings/${target.id}/cancel`
+        : `/api/bookings/${target.id}/leave`;
+      const res = await fetch(endpoint, { method: "POST" });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setActionError(
+          data.error || "Unable to update this session. Please try again."
+        );
+        setActionLoadingId(null);
+        return;
+      }
+
+      if (target.isHost) {
+        setGames((prev) => prev.filter((g) => g.id !== target.id));
+        setCodeLookupGame((prev) => (prev?.id === target.id ? null : prev));
+      } else {
+        const applyLeft = (g: LobbyGameItem): LobbyGameItem => ({
+          ...g,
+          hasJoined: false,
+          joinCode: g.visibility === "OPEN_ALL" ? g.joinCode : null,
+          participants: g.participants.filter((p) => p.id !== session.userId),
+        });
+        setGames((prev) =>
+          prev.map((g) => (g.id === target.id ? applyLeft(g) : g))
+        );
+        setCodeLookupGame((prev) =>
+          prev?.id === target.id ? applyLeft(prev) : prev
+        );
+      }
+
+      setActionLoadingId(null);
+      setConfirmActionGame(null);
+      router.refresh();
+    } catch {
+      setActionError("Network error. Please try again.");
+      setActionLoadingId(null);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-24 md:pb-16">
       <Navbar session={session} hideMobileBookCta={games.length === 0} />
@@ -318,7 +372,8 @@ export function HomeLobbyClient({
                   {formatTimeRange(
                     nextUserSession.startHour,
                     nextUserSession.endHour
-                  )}
+                  )}{" "}
+                  WIB
                 </p>
                 <p className="text-xs text-[#475569]">
                   {nextUserSession.isHost ? "Hosted by you" : `Hosted by ${nextUserSession.host.fullName}`} •{" "}
@@ -351,42 +406,55 @@ export function HomeLobbyClient({
 
         {/* Mobile Join Code Search Bar (Fallback when invite link fails) */}
         <section className="mt-5 md:hidden">
-          <label htmlFor="mobile-join-code-search" className="sr-only">
-            Enter friend&apos;s Join Code
-          </label>
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
-            />
-            <input
-              id="mobile-join-code-search"
-              type="text"
-              value={joinCodeQuery}
-              onChange={(e) => setJoinCodeQuery(e.target.value)}
-              placeholder="Enter friend's Join Code (e.g. JOIN-S2FH)..."
-              autoComplete="off"
-              spellCheck={false}
-              className="h-11 w-full rounded-full border border-[#E2E8F0] bg-white pl-10 pr-10 text-sm text-[#0F172A] shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors placeholder:text-[#94A3B8] focus:border-[#0091D7] focus:outline-none focus:ring-2 focus:ring-[#0091D7]/15"
-            />
-            {codeLookupLoading ? (
-              <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#0091D7]" />
-            ) : joinCodeQuery ? (
-              <button
-                type="button"
-                aria-label="Clear Join Code"
-                onClick={() => {
-                  setJoinCodeQuery("");
-                  setCodeLookupGame(null);
-                  setCodeLookupNotFound(false);
-                  setCodeJoinError(null);
-                }}
-                className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            ) : null}
-          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!session) {
+                router.push("/login");
+                return;
+              }
+              if (matchedCodeGame && !matchedCodeGame.hasJoined) {
+                handleDirectCodeJoin(matchedCodeGame);
+              }
+            }}
+          >
+            <label htmlFor="mobile-join-code-search" className="sr-only">
+              Enter friend&apos;s Join Code
+            </label>
+            <div className="relative">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+              />
+              <input
+                id="mobile-join-code-search"
+                type="text"
+                value={joinCodeQuery}
+                onChange={(e) => setJoinCodeQuery(e.target.value)}
+                placeholder="Enter friend's Join Code (e.g. JOIN-S2FH)..."
+                autoComplete="off"
+                spellCheck={false}
+                className="h-11 w-full rounded-full border border-[#E2E8F0] bg-white pl-10 pr-10 text-sm text-[#0F172A] shadow-[0_2px_10px_rgba(15,23,42,0.03)] transition-colors placeholder:text-[#94A3B8] focus:border-[#0091D7] focus:outline-none focus:ring-2 focus:ring-[#0091D7]/15"
+              />
+              {codeLookupLoading ? (
+                <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#0091D7]" />
+              ) : joinCodeQuery ? (
+                <button
+                  type="button"
+                  aria-label="Clear Join Code"
+                  onClick={() => {
+                    setJoinCodeQuery("");
+                    setCodeLookupGame(null);
+                    setCodeLookupNotFound(false);
+                    setCodeJoinError(null);
+                  }}
+                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
+            </div>
+          </form>
 
           {codeLookupNotFound && normalizedJoinCode.length >= 4 && (
             <p className="mt-2 px-2 text-xs text-[#64748B]">
@@ -436,7 +504,8 @@ export function HomeLobbyClient({
                       {formatTimeRange(
                         matchedCodeGame.startHour,
                         matchedCodeGame.endHour
-                      )}
+                      )}{" "}
+                      WIB
                     </p>
                     <p className="mt-0.5 text-xs text-[#64748B]">
                       Booked by {matchedCodeGame.host.fullName} •{" "}
@@ -498,10 +567,51 @@ export function HomeLobbyClient({
                 )}
 
                 <div className="mt-4">
-                  {matchedCodeGame.hasJoined ? (
-                    <div className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-[#0091D7] bg-[#E0F2FE] text-xs font-bold text-[#0091D7]">
-                      <Check className="h-3.5 w-3.5" />
-                      Joined
+                  {matchedCodeGame.isHost ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0091D7]">
+                        <Check className="h-3.5 w-3.5" />
+                        Hosted by You
+                      </span>
+                      <button
+                        type="button"
+                        disabled={actionLoadingId === matchedCodeGame.id}
+                        onClick={() => {
+                          setActionError(null);
+                          setConfirmActionGame(matchedCodeGame);
+                        }}
+                        className="border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-full px-4 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        {actionLoadingId === matchedCodeGame.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <X className="h-3.5 w-3.5" />
+                        )}
+                        Cancel Booking
+                      </button>
+                    </div>
+                  ) : matchedCodeGame.hasJoined ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0091D7]">
+                        <Check className="h-3.5 w-3.5" />
+                        Joined
+                      </span>
+                      <button
+                        type="button"
+                        disabled={actionLoadingId === matchedCodeGame.id}
+                        onClick={() => {
+                          setActionError(null);
+                          setConfirmActionGame(matchedCodeGame);
+                        }}
+                        className="border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-full px-4 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                      >
+                        {actionLoadingId === matchedCodeGame.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <LogOut className="h-3.5 w-3.5" />
+                        )}
+                        Leave Game
+                      </button>
                     </div>
                   ) : (
                     <button
@@ -619,7 +729,7 @@ export function HomeLobbyClient({
                     <div className="mt-3.5">
                       <p className="text-[15px] font-bold text-[#0F172A]">
                         {formatDateReadable(game.date)} •{" "}
-                        {formatTimeRange(game.startHour, game.endHour)}
+                        {formatTimeRange(game.startHour, game.endHour)} WIB
                       </p>
                       <p className="mt-0.5 text-xs text-[#64748B]">
                         Booked by {game.host.fullName} •{" "}
@@ -668,10 +778,51 @@ export function HomeLobbyClient({
 
                   {/* Adaptive Bottom Action Button */}
                   <div className="mt-5">
-                    {game.hasJoined ? (
-                      <div className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-[#0091D7] bg-[#E0F2FE] text-xs font-bold text-[#0091D7]">
-                        <Check className="h-3.5 w-3.5" />
-                        Joined
+                    {game.isHost ? (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0091D7]">
+                          <Check className="h-3.5 w-3.5" />
+                          Hosted by You
+                        </span>
+                        <button
+                          type="button"
+                          disabled={actionLoadingId === game.id}
+                          onClick={() => {
+                            setActionError(null);
+                            setConfirmActionGame(game);
+                          }}
+                          className="border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-full px-4 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                        >
+                          {actionLoadingId === game.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <X className="h-3.5 w-3.5" />
+                          )}
+                          Cancel Booking
+                        </button>
+                      </div>
+                    ) : game.hasJoined ? (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0091D7]">
+                          <Check className="h-3.5 w-3.5" />
+                          Joined
+                        </span>
+                        <button
+                          type="button"
+                          disabled={actionLoadingId === game.id}
+                          onClick={() => {
+                            setActionError(null);
+                            setConfirmActionGame(game);
+                          }}
+                          className="border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 rounded-full px-4 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                        >
+                          {actionLoadingId === game.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <LogOut className="h-3.5 w-3.5" />
+                          )}
+                          Leave Game
+                        </button>
                       </div>
                     ) : game.visibility === "OPEN_ALL" ? (
                       <button
@@ -708,6 +859,81 @@ export function HomeLobbyClient({
         onClose={() => setModalGame(null)}
         onJoined={(gameId, joinCode) => markJoinedLocally(gameId, joinCode)}
       />
+
+      {confirmActionGame && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-[440px] rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xl">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-[#0F172A]">
+                  {confirmActionGame.isHost
+                    ? "Cancel Booking?"
+                    : "Leave Game Session?"}
+                </h2>
+                <p className="mt-1 text-xs text-[#64748B]">
+                  {confirmActionGame.isHost
+                    ? "Cancelling this reservation immediately releases the Multipurpose Hall time slot so other BINUSIANs can book it."
+                    : "You will be removed from this session's participant list, freeing up your spot for other BINUSIANs."}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs">
+              <p className="font-bold text-[#0F172A]">
+                {confirmActionGame.court.name} •{" "}
+                {formatTimeRange(
+                  confirmActionGame.startHour,
+                  confirmActionGame.endHour
+                )}{" "}
+                WIB
+              </p>
+              <p className="mt-0.5 text-[#64748B]">
+                {formatDateReadable(confirmActionGame.date)} • Hosted by{" "}
+                {confirmActionGame.host.fullName}
+              </p>
+            </div>
+
+            {actionError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+              >
+                {actionError}
+              </p>
+            )}
+
+            <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setConfirmActionGame(null)}
+                className="h-10 w-full cursor-pointer rounded-full border border-[#CBD5E1] bg-white px-5 text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC] sm:w-auto"
+              >
+                Keep Session
+              </button>
+              <button
+                type="button"
+                disabled={actionLoadingId === confirmActionGame.id}
+                onClick={handleConfirmLeaveOrCancel}
+                className="inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-red-600 px-5 text-xs font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-60 sm:w-auto"
+              >
+                {actionLoadingId === confirmActionGame.id && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                )}
+                {confirmActionGame.isHost
+                  ? "Yes, Cancel Booking"
+                  : "Yes, Leave Game"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

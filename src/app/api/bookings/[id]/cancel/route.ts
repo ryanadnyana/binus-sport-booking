@@ -15,6 +15,13 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    if (session.role === "ADMIN") {
+      return NextResponse.json(
+        { error: "Administrators must manage bookings from the Admin Dashboard." },
+        { status: 403 }
+      );
+    }
+
     const { id } = await context.params;
     const { dateStr: todayWIB, hour: currentHourWIB } = getJakartaNow();
 
@@ -95,4 +102,11 @@ export async function POST(
       { status: 500 }
     );
   }
+}
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  return POST(request, context);
 }

@@ -31,6 +31,13 @@ export async function POST(
       );
     }
 
+    if (session.role === "ADMIN") {
+      return NextResponse.json(
+        { error: "Administrators cannot create or join court bookings." },
+        { status: 403 }
+      );
+    }
+
     const { id } = await context.params;
     let body: unknown = {};
     try {

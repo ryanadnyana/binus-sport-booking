@@ -1,4 +1,5 @@
 import React from "react";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "@/lib/auth";
 import { getJakartaNow } from "@/lib/hall";
@@ -8,45 +9,47 @@ import type { LobbyGameItem } from "@/components/JoinRestrictedGameModal";
 export const dynamic = "force-dynamic";
 
 export default async function HomeHubPage() {
+  const session = await getServerSession();
+  if (session?.role === "ADMIN") {
+    redirect("/admin");
+  }
+
   const { dateStr: todayWIB, hour: currentHourWIB } = getJakartaNow();
 
-  const [session, bookingsResult] = await Promise.all([
-    getServerSession(),
-    prisma.booking
-      .findMany({
-        where: {
-          status: "CONFIRMED",
-          OR: [
-            { date: { gt: todayWIB } },
-            {
-              date: todayWIB,
-              endHour: { gt: currentHourWIB },
-            },
-          ],
+  const bookingsResult = await prisma.booking
+    .findMany({
+      where: {
+        status: "CONFIRMED",
+        OR: [
+          { date: { gt: todayWIB } },
+          {
+            date: todayWIB,
+            endHour: { gt: currentHourWIB },
+          },
+        ],
+      },
+      include: {
+        court: {
+          select: { id: true, slug: true, name: true, sportType: true },
         },
-        include: {
-          court: {
-            select: { id: true, slug: true, name: true, sportType: true },
-          },
-          user: {
-            select: { id: true, fullName: true, binusId: true, role: true },
-          },
-          participants: {
-            orderBy: { joinedAt: "asc" },
-            include: {
-              user: {
-                select: { id: true, fullName: true, binusId: true },
-              },
+        user: {
+          select: { id: true, fullName: true, binusId: true, role: true },
+        },
+        participants: {
+          orderBy: { joinedAt: "asc" },
+          include: {
+            user: {
+              select: { id: true, fullName: true, binusId: true },
             },
           },
         },
-        orderBy: [{ date: "asc" }, { startHour: "asc" }],
-      })
-      .catch((err) => {
-        console.error("HomeHubPage transient DB error:", err);
-        return null;
-      }),
-  ]);
+      },
+      orderBy: [{ date: "asc" }, { startHour: "asc" }],
+    })
+    .catch((err) => {
+      console.error("HomeHubPage transient DB error:", err);
+      return null;
+    });
 
   const initialGames: LobbyGameItem[] = (bookingsResult ?? []).map((b) => {
     const isHost = session ? b.userId === session.userId : false;

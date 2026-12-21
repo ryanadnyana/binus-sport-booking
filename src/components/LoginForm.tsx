@@ -3,17 +3,14 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 import { BinusSportLogo } from "@/components/BinusSportLogo";
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialMode =
-    searchParams.get("mode") === "admin" ? "admin" : "user";
   const redirectTarget = searchParams.get("redirect") || "";
 
-  const [mode, setMode] = useState<"user" | "admin">(initialMode);
   const [binusId, setBinusId] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -29,7 +26,7 @@ export function LoginForm() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ binusId, password, mode }),
+        body: JSON.stringify({ binusId, password }),
       });
       const data = await res.json();
 
@@ -39,9 +36,21 @@ export function LoginForm() {
         return;
       }
 
-      const target =
-        redirectTarget ||
-        (data.user?.role === "ADMIN" ? "/admin" : "/home");
+      const role = data.user?.role;
+      let target = "/home";
+      if (role === "ADMIN") {
+        target = "/admin";
+      } else if (
+        redirectTarget &&
+        redirectTarget.startsWith("/") &&
+        !redirectTarget.startsWith("//") &&
+        !redirectTarget.startsWith("/admin") &&
+        !redirectTarget.startsWith("/login") &&
+        !redirectTarget.startsWith("/register")
+      ) {
+        target = redirectTarget;
+      }
+
       router.push(target);
       router.refresh();
     } catch {
@@ -65,31 +74,14 @@ export function LoginForm() {
         {/* Mobile-only logo inside M01 card */}
         <div className="mb-6 flex items-center justify-between lg:hidden">
           <BinusSportLogo height={24} />
-          {mode === "admin" && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#64748B]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#0091D7]" />
-              Admin
-            </span>
-          )}
         </div>
 
-        {/* Desktop Admin Label */}
-        {mode === "admin" && (
-          <div className="mb-2 hidden lg:block">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#0091D7]" />
-              Facility Administrator
-            </span>
-          </div>
-        )}
-
         <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] lg:text-3xl">
-          {mode === "admin" ? "Admin Sign in" : "Sign in"}
+          Sign in
         </h1>
         <p className="mt-1.5 text-sm text-[#64748B]">
-          {mode === "admin"
-            ? "Sign in with your administrator credentials to manage the hall."
-            : "Use your BINUSIAN NIM or Staff ID to book a court."}
+          Use your BINUSIAN NIM, Staff ID, or Administrator credentials to
+          continue.
         </p>
 
         {error && (
@@ -107,16 +99,14 @@ export function LoginForm() {
               htmlFor="binusId"
               className="mb-1.5 block text-xs font-semibold text-[#0F172A]"
             >
-              {mode === "admin" ? "Administrator ID or Email" : "NIM / Staff ID"}
+              NIM / Staff ID / Admin ID
             </label>
             <input
               id="binusId"
               type="text"
               required
               autoComplete="username"
-              placeholder={
-                mode === "admin" ? "ADMIN001" : "e.g. 2702213456 or D1234"
-              }
+              placeholder="e.g. 2702213456, D1234, or ADMIN001"
               value={binusId}
               onChange={(e) => setBinusId(e.target.value)}
               className="h-12 w-full rounded-xl border border-[#E2E8F0] bg-white px-4 text-sm text-[#0F172A] shadow-2xs outline-none transition-colors placeholder:text-[#94A3B8] focus:border-[#0091D7]"
@@ -162,38 +152,19 @@ export function LoginForm() {
             className="mt-2 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0091D7] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#0077B3] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {mode === "admin" ? "Sign In as Admin" : "Sign In"}
+            Sign In
           </button>
         </form>
 
-        {mode === "user" && (
-          <p className="mt-6 text-center text-sm text-[#64748B]">
-            New BINUSIAN?{" "}
-            <Link
-              href="/register"
-              className="font-semibold text-[#0091D7] hover:underline"
-            >
-              Register Account
-            </Link>
-          </p>
-        )}
-
-        <div className="my-5 h-px w-full bg-[#E2E8F0]" />
-
-        <div className="text-center">
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setMode((prev) => (prev === "user" ? "admin" : "user"));
-            }}
-            className="cursor-pointer text-xs font-semibold text-[#64748B] transition-colors hover:text-[#0F172A]"
+        <p className="mt-6 text-center text-sm text-[#64748B]">
+          New BINUSIAN?{" "}
+          <Link
+            href="/register"
+            className="font-semibold text-[#0091D7] hover:underline"
           >
-            {mode === "user"
-              ? "Facility Administrator? Admin Login →"
-              : "← Back to Student / Staff Sign in"}
-          </button>
-        </div>
+            Register Account
+          </Link>
+        </p>
       </div>
     </div>
   );

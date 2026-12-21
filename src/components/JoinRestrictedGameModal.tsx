@@ -141,7 +141,7 @@ export function JoinRestrictedGameModal({
           </div>
           <p className="mt-1.5 text-sm font-semibold text-[#0F172A]">
             {formatDateReadable(game.date)} •{" "}
-            {formatTimeRange(game.startHour, game.endHour)}
+            {formatTimeRange(game.startHour, game.endHour)} WIB
           </p>
           <p className="mt-0.5 text-xs text-[#64748B]">
             Hosted by {game.host.fullName} • {roleLabel(game.host.role)}
@@ -151,7 +151,7 @@ export function JoinRestrictedGameModal({
         {/* Direct Invite Link Note */}
         <div className="mt-3.5 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3.5 py-2.5 text-xs text-[#0369A1]">
           Have a direct invite link? Opening it admits you automatically without
-          entering a code—or paste it below.
+          entering a code, or paste it below.
         </div>
 
         {/* Code Input Form */}

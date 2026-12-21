@@ -10,6 +10,13 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    if (session.role === "ADMIN") {
+      return NextResponse.json(
+        { error: "Administrators cannot create or join court bookings." },
+        { status: 403 }
+      );
+    }
+
     const { dateStr: todayWIB, hour: currentHourWIB } = getJakartaNow();
 
     const bookings = await prisma.booking.findMany({

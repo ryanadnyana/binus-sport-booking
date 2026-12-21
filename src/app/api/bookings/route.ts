@@ -58,6 +58,13 @@ export async function POST(request: Request) {
       );
     }
 
+    if (session.role === "ADMIN") {
+      return NextResponse.json(
+        { error: "Administrators cannot create or join court bookings." },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     const parsed = createBookingSchema.safeParse(body);
     if (!parsed.success) {

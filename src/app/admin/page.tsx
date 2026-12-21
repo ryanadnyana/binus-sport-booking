@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminDashboardPage() {
   const session = await getServerSession();
   if (!session) {
-    redirect("/login?mode=admin&redirect=/admin");
+    redirect("/login");
   }
   if (session.role !== "ADMIN") {
     redirect("/home");

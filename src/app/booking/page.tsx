@@ -10,6 +10,9 @@ export default async function BookingPage() {
   if (!session) {
     redirect("/login?redirect=/booking");
   }
+  if (session.role === "ADMIN") {
+    redirect("/admin");
+  }
 
   return <BookingFlowClient session={session} />;
 }

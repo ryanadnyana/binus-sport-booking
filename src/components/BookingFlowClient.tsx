@@ -394,7 +394,7 @@ export function BookingFlowClient({ session }: BookingFlowClientProps) {
               <div className="my-4 h-px bg-[#E2E8F0]" />
 
               <p className="text-sm font-bold text-[#0F172A]">
-                Open Today · 06:00 – 19:00
+                Open Today • 06:00 – 19:00 WIB
               </p>
               <p className="mt-0.5 text-xs text-[#64748B]">
                 BINUS @Malang Hall (Max 2 hrs)
@@ -484,7 +484,7 @@ export function BookingFlowClient({ session }: BookingFlowClientProps) {
                 </span>
               </div>
               <p className="mt-1 text-xs text-[#64748B]">
-                Multipurpose Hall · 06:00 – 19:00 · Max 2 hrs
+                Multipurpose Hall • 06:00 – 19:00 WIB • Max 2 hrs
               </p>
               <button
                 type="button"
@@ -571,7 +571,7 @@ export function BookingFlowClient({ session }: BookingFlowClientProps) {
             <div>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-sm font-bold text-[#0F172A]">
-                  Time Slots (06:00 – 19:00)
+                  Time Slots (06:00 – 19:00 WIB)
                 </h2>
                 <span className="text-xs font-semibold text-[#0091D7]">
                   {selectedHours.length} / 2 hrs selected
@@ -729,7 +729,7 @@ export function BookingFlowClient({ session }: BookingFlowClientProps) {
                 id="booking-notes"
                 type="text"
                 maxLength={240}
-                placeholder="e.g. Friendly scrimmage — Computer Science Club"
+                placeholder="e.g. Friendly scrimmage, Computer Science Club"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-4 text-sm text-[#0F172A] outline-none transition-colors placeholder:text-[#94A3B8] focus:border-[#0091D7]"

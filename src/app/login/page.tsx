@@ -1,9 +1,18 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getServerSession } from "@/lib/auth";
 import { BinusSportLogo } from "@/components/BinusSportLogo";
 import { LoginForm } from "@/components/LoginForm";
 
-export default function LoginPage() {
+export const dynamic = "force-dynamic";
+
+export default async function LoginPage() {
+  const session = await getServerSession();
+  if (session) {
+    redirect(session.role === "ADMIN" ? "/admin" : "/home");
+  }
+
   return (
     <main className="flex min-h-screen flex-col bg-[#F8FAFC] lg:h-screen lg:flex-row lg:overflow-hidden">
       {/* Desktop Left Panel: Intrinsic 100vh Aspect-Ratio BINUS @Malang Sports Illustration (Zero Crop / Zero Zoom) */}

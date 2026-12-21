@@ -12,6 +12,9 @@ export default async function HistoryPage() {
   if (!session) {
     redirect("/login?redirect=/history");
   }
+  if (session.role === "ADMIN") {
+    redirect("/admin");
+  }
 
   const { dateStr: todayWIB, hour: currentHourWIB } = getJakartaNow();
 
