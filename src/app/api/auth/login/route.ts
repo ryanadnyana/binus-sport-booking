@@ -1,52 +1,69 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionCookieOptions, signSessionToken } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
-const loginSchema = z.object({
-  binusId: z.string().trim().min(3, "Enter your NIM, Staff ID, or Admin ID"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-});
+const GENERIC_AUTH_ERROR = "Invalid ID or password.";
+const IDENTIFIER_ALLOWLIST = /^[A-Za-z0-9._@-]+$/;
+
+function unauthorizedResponse() {
+  return NextResponse.json({ error: GENERIC_AUTH_ERROR }, { status: 401 });
+}
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const parsed = loginSchema.safeParse(body);
-
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Invalid credentials" },
-        { status: 400 }
-      );
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return unauthorizedResponse();
     }
 
-    const { binusId, password } = parsed.data;
+    if (!body || typeof body !== "object") {
+      return unauthorizedResponse();
+    }
 
-    const user = await prisma.user.findFirst({
-      where: {
-        OR: [
-          { binusId: { equals: binusId, mode: "insensitive" } },
-          { email: { equals: binusId, mode: "insensitive" } },
-        ],
-      },
-    });
+    const record = body as Record<string, unknown>;
+    const rawIdentifier =
+      typeof record.binusId === "string"
+        ? record.binusId
+        : typeof record.identifier === "string"
+          ? record.identifier
+          : "";
+    const rawPassword = typeof record.password === "string" ? record.password : "";
+
+    const trimmedId = rawIdentifier.trim();
+
+    // Strict length bounds and alphanumeric allowlist gate (blocks SQL metacharacters & comments before DB query)
+    if (
+      !trimmedId ||
+      trimmedId.length > 50 ||
+      !rawPassword ||
+      rawPassword.length > 128 ||
+      !IDENTIFIER_ALLOWLIST.test(trimmedId) ||
+      trimmedId.includes("--")
+    ) {
+      return unauthorizedResponse();
+    }
+
+    // Strictly parameterized Prisma ORM query (zero raw SQL)
+    const user = trimmedId.includes("@")
+      ? await prisma.user.findUnique({
+          where: { email: trimmedId.toLowerCase() },
+        })
+      : await prisma.user.findFirst({
+          where: { binusId: { equals: trimmedId, mode: "insensitive" } },
+        });
 
     if (!user) {
-      return NextResponse.json(
-        { error: "Invalid credentials. Please check your ID and password." },
-        { status: 401 }
-      );
+      return unauthorizedResponse();
     }
 
-    const passwordValid = await bcrypt.compare(password, user.passwordHash);
+    const passwordValid = await bcrypt.compare(rawPassword, user.passwordHash);
     if (!passwordValid) {
-      return NextResponse.json(
-        { error: "Invalid credentials. Please check your ID and password." },
-        { status: 401 }
-      );
+      return unauthorizedResponse();
     }
 
     const sessionPayload = {

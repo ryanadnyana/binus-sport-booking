@@ -80,8 +80,7 @@ export function LoginForm() {
           Sign in
         </h1>
         <p className="mt-1.5 text-sm text-[#64748B]">
-          Use your BINUSIAN NIM, Staff ID, or Administrator credentials to
-          continue.
+          Use your BINUSIAN NIM or Staff ID to book a court.
         </p>
 
         {error && (
@@ -99,14 +98,15 @@ export function LoginForm() {
               htmlFor="binusId"
               className="mb-1.5 block text-xs font-semibold text-[#0F172A]"
             >
-              NIM / Staff ID / Admin ID
+              NIM / Staff ID
             </label>
             <input
               id="binusId"
               type="text"
               required
+              maxLength={50}
               autoComplete="username"
-              placeholder="e.g. 2702213456, D1234, or ADMIN001"
+              placeholder="e.g. 2702213456 or D1234"
               value={binusId}
               onChange={(e) => setBinusId(e.target.value)}
               className="h-12 w-full rounded-xl border border-[#E2E8F0] bg-white px-4 text-sm text-[#0F172A] shadow-2xs outline-none transition-colors placeholder:text-[#94A3B8] focus:border-[#0091D7]"
